@@ -24,6 +24,7 @@ from PIL import Image, ImageColor, ImageDraw
 from . import fonts
 from .devices import DeviceLayout
 from .paths import Paths
+from .profile import shown_image, shown_text
 
 KEY = 144
 GAP = 18
@@ -118,7 +119,7 @@ def draw_key(paths: Paths, device: str, profile: str, inst: dict, size: int = KE
     fallback = (action_states[min(current, len(action_states) - 1)].get("image") if action_states else None) \
         or (inst.get("action") or {}).get("icon")
     canvas = Image.new("RGBA", (KEY, KEY), (0, 0, 0, 255))
-    image = load_image(paths, device, profile, inst["context"], state.get("image")) \
+    image = load_image(paths, device, profile, inst["context"], shown_image(state)) \
         or load_image(paths, device, profile, inst["context"], fallback)
     if image is None:
         canvas = _alert()
@@ -135,7 +136,7 @@ def draw_key(paths: Paths, device: str, profile: str, inst: dict, size: int = KE
         offset = (KEY - side) // 2
         canvas.alpha_composite(image, (offset, offset)) if offset >= 0 else \
             canvas.alpha_composite(image.crop((-offset, -offset, -offset + KEY, -offset + KEY)))
-    if state.get("show", True) and state.get("text"):
+    if state.get("show", True) and shown_text(state):
         _draw_title(paths, canvas, state)
     return canvas.convert("RGB").resize((size, size), Image.LANCZOS) if size != KEY else canvas.convert("RGB")
 
@@ -146,7 +147,7 @@ def _draw_title(paths: Paths, canvas: Image.Image, state: dict) -> None:
                       size)
     d = ImageDraw.Draw(canvas)
     stroke = int(state.get("stroke_size") or 0)
-    lines = str(state["text"]).split("\n")
+    lines = shown_text(state).split("\n")
     x = KEY / 2
     y = KEY / 2 - size * len(lines) * 0.5
     if state.get("alignment") == "top":

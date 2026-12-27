@@ -17,13 +17,13 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "mcp==2.2.0",
-    "httpx==0.28.1",
+    "mcp==2.4.1",
+    "httpx==0.29.0",
     "psutil==7.2.2",
     "platformdirs==4.12.2",
-    "pillow==12.3.0",
+    "pillow==13.0.0",
     "resvg-py==0.5.0",
-    "websockets==15.0.1",
+    "websockets==17.4",
 ]
 
 [project.urls]

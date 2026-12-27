@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from opendeck_mcp.core import profile
+from opendeck_mcp.core import images, jsonio, profile
 from opendeck_mcp.core.profile import ProfileError
 from opendeck_mcp.runtime import applier, backups
 from opendeck_mcp.staging import plan
@@ -127,3 +127,48 @@ def test_discard(paths):
     assert len(plan.load(paths)["ops"]) == 2  # bridge + first clear
     E.discard_changes(paths, "all")
     assert plan.load(paths)["ops"] == []
+
+
+# -- what the user set in OpenDeck's editor (image_override / text_override, 2.14.2+) ------------- #
+
+def set_overrides(paths, **fields):
+    """r3c3 as OpenDeck saves it after the user picks a picture and types a title in its editor."""
+    file = profile.profile_path(paths, DEV, "Default")
+    d = jsonio.read_json(file)
+    d["keys"][12]["states"][0].update(fields)
+    jsonio.atomic_write(file, jsonio.dumps(d))
+    return d["keys"][12]
+
+
+def test_new_title_and_image_replace_the_editors(paths):
+    set_overrides(paths, text_override="MINE", image_override="0-user.png")
+    E.update_key(paths, DEV, "r3c3", None, None, "NEW", None, "default", None, None, None, None, "staged")
+    state = doc(paths)["keys"][12]["states"][0]
+    assert (state["text"], state["text_override"], state["image_override"]) == ("NEW", None, None)
+    assert profile.title_of(doc(paths)["keys"][12]) == "NEW"
+
+
+def test_unrelated_edits_keep_the_editors_title_and_image(paths):
+    set_overrides(paths, text_override="MINE", image_override="0-user.png")
+    E.update_key(paths, DEV, "r3c3", None, None, None, None, None, {"down": "x"}, None, None, None, "staged")
+    state = doc(paths)["keys"][12]["states"][0]
+    assert (state["text_override"], state["image_override"]) == ("MINE", "0-user.png")
+
+
+def test_move_carries_the_editors_image(paths):
+    set_overrides(paths, image_override="0-user.png")
+    folder = images.image_dir(paths, DEV, "Default", "Keypad.12.0")
+    (folder / "0-user.png").write_bytes((folder / "0.png").read_bytes())
+    E.move_key(paths, DEV, "r3c3", "r1c2", "move", None, None, None)
+    assert doc(paths)["keys"][1]["states"][0]["image_override"].startswith("data:image/png;base64,")
+
+
+def test_profiles_from_before_the_overrides_still_work(paths):
+    file = profile.profile_path(paths, DEV, "Default")
+    d = jsonio.read_json(file)
+    for state in d["keys"][12]["states"]:
+        del state["image_override"], state["text_override"]
+    jsonio.atomic_write(file, jsonio.dumps(d))
+    E.update_key(paths, DEV, "r3c3", None, None, "NEW", None, None, None, None, None, None, "staged")
+    state = doc(paths)["keys"][12]["states"][0]
+    assert state["text"] == "NEW" and "text_override" not in state

@@ -195,6 +195,9 @@ def _live_changes(paths: Paths, args: dict) -> tuple[dict, dict, dict, list[str]
     after = ops._target(fresh, args)
     titles, images_ = {}, {}
     for i, (old, new) in enumerate(zip(before["states"], after["states"], strict=True)):
+        for field, what in (("text_override", "title"), ("image_override", "image")):
+            if old.get(field) != new.get(field):  # setTitle and setImage can't touch these
+                raise LiveFallback(f"the key's {what} was set in OpenDeck's editor; replacing it needs a restart")
         if {k: v for k, v in old.items() if k not in ("text", "image")} != \
                 {k: v for k, v in new.items() if k not in ("text", "image")}:
             raise LiveFallback("the title's look changes too, which needs a restart")
@@ -293,6 +296,11 @@ def undo_live(paths: Paths, count: int) -> str:
                 continue  # nothing left to undo it onto
             titles = {int(i): t for i, t in entry["before"].get("titles", {}).items()}
             images_ = {int(i): img for i, img in entry["before"].get("images", {}).items()}
+            if any(inst["states"][i].get("text_override") for i in titles) or \
+                    any(inst["states"][i].get("image_override") is not None for i in images_):
+                skipped.append(f"{entry['slot_label']} (its title or image was since set in OpenDeck's editor)")
+                kept.append(entry)
+                continue
             live.push(paths, live.context_string(device, profile, inst), titles, images_,
                       entry["before"].get("settings"))
             done.append(f"{entry['slot_label']} ({entry['time']})")

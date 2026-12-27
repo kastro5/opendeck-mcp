@@ -138,10 +138,22 @@ def reindex(instance: dict[str, Any], controller: str, position: int) -> None:
         child["context"] = str(Ctx(controller, position, number))
 
 
+# OpenDeck 2.14.2 split what the user sets in its editor (image_override, text_override) from what
+# plugins set (image, text). The user's wins; before that there was only one field for both.
+
+def shown_text(state: dict[str, Any]) -> str:
+    return state.get("text_override") or state.get("text") or ""
+
+
+def shown_image(state: dict[str, Any]) -> str:
+    override = state.get("image_override")
+    return override if override is not None else state.get("image") or ""
+
+
 def title_of(instance: dict[str, Any]) -> str:
     states = instance.get("states") or []
     if not states:
         return ""
     current = instance.get("current_state", 0)
     state = states[current] if 0 <= current < len(states) else states[0]
-    return state.get("text", "") if state.get("show", True) else ""
+    return shown_text(state) if state.get("show", True) else ""

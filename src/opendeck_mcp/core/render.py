@@ -8,7 +8,7 @@ from typing import Any
 from .catalog import Catalog
 from .devices import DeviceLayout
 from .knowledge import danger_note
-from .profile import ARRAY_FOR, title_of
+from .profile import ARRAY_FOR, shown_image, title_of
 from .secrets import redact
 
 CELL = 14
@@ -71,7 +71,8 @@ def describe_instance(instance: dict[str, Any], catalog: Catalog, show_settings:
     if len(states) > 1:
         parts.append(f"state {instance.get('current_state', 0) + 1}/{len(states)}")
     state = states[0] if states else {}
-    if state.get("image", "") and not state["image"].startswith(("plugins/", "opendeck/")):
+    image = shown_image(state)
+    if image and not image.startswith(("plugins/", "opendeck/")):
         parts.append("custom image")
     if show_settings and instance.get("settings"):
         parts.append("settings " + json.dumps(redact(instance["settings"]), ensure_ascii=False))
