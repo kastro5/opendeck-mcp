@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 2026-12-27
 
 - **Works with titles and images set in OpenDeck 2.14.2 or later.** OpenDeck now keeps what you set in
   its own editor apart from what plugins set, and shows yours first. The server only knew the plugins'
@@ -9,6 +9,8 @@
   the editor needs a restart, so it's staged instead of applied live. Older versions of OpenDeck still work.
 - Security updates: Pillow 13.0.0, certifi and opentelemetry-api. Also the MCP SDK 2.4.1, httpx 0.29.0 and
   websockets 17.4.
+
+Upgrading: re-register with `uvx opendeck-mcp@0.5.1`; reinstall the plugin from its new zip.
 
 ## 0.5.0 — 2026-11-06
 
