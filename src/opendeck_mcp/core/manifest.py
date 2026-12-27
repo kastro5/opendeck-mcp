@@ -38,10 +38,12 @@ FONT_STYLES = ("Regular", "Bold", "Italic", "Bold Italic")
 
 STATE_DEFAULTS: dict[str, Any] = {
     "image": "actionDefaultImage",
+    "image_override": None,
     "image_scale": 100,
     "background_colour": "#000000",
     "name": "",
     "text": "",
+    "text_override": None,
     "show": True,
     "colour": "#FFFFFF",
     "stroke_colour": "#000000",
@@ -58,6 +60,7 @@ STATE_ALIASES = {
     "text": "Title", "show": "ShowTitle", "colour": "TitleColor", "stroke_colour": "TitleStroke",
     "alignment": "TitleAlignment", "family": "FontFamily", "style": "FontStyle", "size": "FontSize",
     "stroke_size": "StrokeSize", "underline": "FontUnderline",
+    "image_override": "ImageOverride", "text_override": "TitleOverride",
 }
 
 

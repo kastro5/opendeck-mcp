@@ -81,6 +81,12 @@ def _inline(ws: Workspace, device: str, profile_id: str, inst: dict | None) -> N
         _mark_images_stale(ws, device, profile_id, inst)
 
 
+def _clear_override(state: dict, field: str) -> None:
+    """Drop what the user set in OpenDeck's editor, which would hide the new value."""
+    if state.get(field) is not None:
+        state[field] = None
+
+
 def apply_style(states: list[dict], which: list[int], title: str | None, style: dict | None,
                 image: str | None, action_states: list[dict]) -> list[str]:
     warnings = []
@@ -88,6 +94,7 @@ def apply_style(states: list[dict], which: list[int], title: str | None, style: 
         state = states[i]
         if title is not None:
             state["text"] = title
+            _clear_override(state, "text_override")
             if title and not (style and "show" in style):
                 state["show"] = True
         for key, value in (style or {}).items():
@@ -111,6 +118,7 @@ def apply_style(states: list[dict], which: list[int], title: str | None, style: 
                     raise ProfileError(f"{key} must be a hex colour like #FF8800")
             state[field] = value
         if image is not None:
+            _clear_override(state, "image_override")
             if image == "default":
                 state["image"] = action_states[min(i, len(action_states) - 1)]["image"]
             else:

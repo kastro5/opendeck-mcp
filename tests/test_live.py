@@ -3,7 +3,8 @@ import threading
 
 import pytest
 
-from opendeck_mcp.core.profile import ProfileError
+from opendeck_mcp.core.jsonio import atomic_write, dumps, read_json
+from opendeck_mcp.core.profile import ProfileError, profile_path
 from opendeck_mcp.runtime import live, process
 from opendeck_mcp.staging import plan
 from opendeck_mcp.tools import edit_tools as E
@@ -109,3 +110,28 @@ def test_send_settings_registers_as_property_inspector(paths):
         server.shutdown()
     assert frames == [{"event": "registerPropertyInspector", "uuid": "dev.P.Keypad.1.0"},
                       {"event": "setSettings", "context": "dev.P.Keypad.1.0", "payload": {"a": 1}}]
+
+
+@pytest.mark.parametrize("field, value, edit", [
+    ("text_override", "MINE", {"title": "NEW"}),
+    ("image_override", "0-user.png", {"image": "default"}),
+])
+def test_replacing_what_the_editor_set_is_staged(paths, running, field, value, edit):
+    file = profile_path(paths, DEV, "Default")
+    d = read_json(file)
+    d["keys"][12]["states"][0][field] = value
+    atomic_write(file, dumps(d))
+    out = update(paths, **edit)
+    assert out.startswith("Not applied live") and "OpenDeck's editor" in out
+    assert running == [] and [o["op"] for o in plan.load(paths)["ops"]].count("update_key") == 1
+
+
+def test_undo_live_skips_a_key_the_editor_changed_since(paths, running):
+    update(paths, title="LIVE")
+    file = profile_path(paths, DEV, "Default")
+    d = read_json(file)
+    d["keys"][12]["states"][0]["text_override"] = "MINE"
+    atomic_write(file, dumps(d))
+    running.clear()
+    assert "OpenDeck's editor" in E.undo_live(paths, 1)
+    assert running == [] and len(live.read_journal(paths)) == 1

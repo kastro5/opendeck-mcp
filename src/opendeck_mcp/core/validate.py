@@ -25,6 +25,9 @@ def _state_errors(state: Any, where: str) -> list[str]:
     for key in _STR_FIELDS:
         if key in state and not isinstance(state[key], str):
             errors.append(f"{where}: {key} must be a string")
+    for key in ("image_override", "text_override"):
+        if not isinstance(state.get(key), str | None):
+            errors.append(f"{where}: {key} must be a string or null")
     for key in ("show", "underline"):
         if key in state and not isinstance(state[key], bool):
             errors.append(f"{where}: {key} must be true/false")

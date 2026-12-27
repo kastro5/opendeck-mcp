@@ -136,4 +136,7 @@ def test_live_snapshots_match():
             for inst in all_instances(profile.load_profile(real, device, profile_id)):
                 entry = catalog.actions.get(inst["action"]["uuid"])
                 if entry:
+                    for state in inst["action"]["states"]:  # profiles not saved since OpenDeck 2.14.2
+                        state.setdefault("image_override", None)
+                        state.setdefault("text_override", None)
                     assert jsonio.dumps(entry.snapshot) == jsonio.dumps(inst["action"])

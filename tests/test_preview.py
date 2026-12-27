@@ -82,3 +82,13 @@ async def test_render_profile_tool_returns_an_image(paths):
         result = await client.call_tool("render_profile", {"device": DEV})
     kinds = [c.type for c in result.content]
     assert kinds == ["image", "text"] and result.content[0].mime_type == "image/png"
+
+
+def test_the_editors_image_and_title_win(paths):
+    red, green = (data_url(Image.new("RGB", (10, 10), c)) for c in ((255, 0, 0), (0, 255, 0)))
+    key = preview.draw_key(paths, DEV, "Default", instance(red, image_override=green))
+    assert key.getpixel((72, 72)) == (0, 255, 0)
+    black = data_url(Image.new("RGB", (10, 10), (0, 0, 0)))
+    look = {"show": True, "colour": "#FFFFFF", "size": 16, "stroke_size": 0}
+    mine = preview.draw_key(paths, DEV, "Default", instance(black, text="A", text_override="WWW", **look))
+    assert mine.tobytes() == preview.draw_key(paths, DEV, "Default", instance(black, text="WWW", **look)).tobytes()

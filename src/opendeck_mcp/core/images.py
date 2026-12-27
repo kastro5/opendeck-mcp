@@ -86,10 +86,11 @@ def inline_images(instance: dict[str, Any], paths: Paths, device: str, profile: 
     for item in [instance] + list(instance.get("children") or []):
         folder = image_dir(paths, device, profile, item["context"])
         for state in item.get("states") or []:
-            image = state.get("image", "")
-            if image and image[0].isdigit() and "/" not in image:
-                file = folder / image
-                if file.is_file():
-                    state["image"] = _file_to_data_url(file)
-                    stale.append(folder)
+            for field in ("image", "image_override"):
+                image = state.get(field)
+                if image and image[0].isdigit() and "/" not in image:
+                    file = folder / image
+                    if file.is_file():
+                        state[field] = _file_to_data_url(file)
+                        stale.append(folder)
     return sorted(set(stale))
